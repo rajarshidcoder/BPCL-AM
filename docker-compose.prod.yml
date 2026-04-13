@@ -1,0 +1,41 @@
+
+# Production Configuration
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up --build
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING}
+      AZURE_CONTAINER_NAME: ${AZURE_CONTAINER_NAME}
+      AZURE_SERVICE_BUS_CONNECTION_STRING: ${AZURE_SERVICE_BUS_CONNECTION_STRING}
+      AZURE_SERVICE_BUS_QUEUE_NAME: ${AZURE_SERVICE_BUS_QUEUE_NAME}
+      CLIENT_LOGIN_URL: ${CLIENT_LOGIN_URL}
+      CLIENT_VERIFY_OTP_URL: ${CLIENT_VERIFY_OTP_URL}
+      CLIENT_LOGOUT_URL: ${CLIENT_LOGOUT_URL}
+      CLIENT_LOGOUT_ALL_URL: ${CLIENT_LOGOUT_ALL_URL}
+      HAPTIK_API_KEY: ${HAPTIK_API_KEY}
+      HAPTIK_BOT_ID: ${HAPTIK_BOT_ID}
+      HAPTIK_BASE_URL: ${HAPTIK_BASE_URL}
+      HAPTIK_SENDER_ID: ${HAPTIK_SENDER_ID}
+      HAPTIK_SENDER_EMAIL: ${HAPTIK_SENDER_EMAIL}
+      HAPTIK_ENABLED: ${HAPTIK_ENABLED}
+    ports:
+      - "8000:8000"
+    volumes: []  # No volumes in production for security
+    command: ["/bin/sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M

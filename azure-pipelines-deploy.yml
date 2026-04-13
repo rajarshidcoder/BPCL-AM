@@ -1,0 +1,41 @@
+# Azure Pipeline for Deploying/Redeploying Services to Azure App Service (Container based)
+
+trigger: none # Manual trigger only
+
+parameters:
+  - name: environment
+    displayName: "Target Environment"
+    type: string
+    default: "dev"
+    values:
+      - dev
+      - qa
+      - prod
+      
+  - name: imageTag
+    displayName: "Image Tag"
+    type: string
+    default: "latest"
+
+variables:
+  - group: asset-mgmt-${{ parameters.environment }}
+
+  - name: CONTAINER_COMMAND
+    value: "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+pool:
+  vmImage: "ubuntu-latest"
+
+stages:
+  - stage: Deploy
+    displayName: "Deploy Backend Service"
+    jobs:
+      - job: Deploy
+        displayName: "Deploy to App Service"
+        steps:
+          - task: AzureWebAppContainer@1
+            displayName: "Azure Web App on Container Deploy"
+            inputs:
+              azureSubscription: $(ACR_SERVICE_CONNECTION)
+              appName: $(APP_SERVICE_NAME)
+              imageName: $(AZURE_CONTAINER_REGISTRY)/backend:${{ parameters.imageTag }}

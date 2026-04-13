@@ -1,0 +1,44 @@
+name: Build & Publish Containers to Staging Server
+run-name: Build & Publish ${{ inputs.service }} to Staging Server
+
+on:
+  workflow_dispatch:
+    inputs:
+        service:
+            description: 'Service to publish'
+            required: true
+            type: choice
+            options:
+                - backend
+                - db
+                - pgadmin
+                - seq
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Write SSH keys
+        run: |
+          install -m 600 -D /dev/null ~/.ssh/id_rsa
+          echo "${{ secrets.SSH_PRIVATE_KEY_DEV }}" > ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.HOST }}" > ~/.ssh/known_hosts
+
+      - name: Set up Docker Context
+        run: |
+          docker context create github-action-context --docker "host=ssh://${{ secrets.USERNAME }}@${{ secrets.HOST }}"
+          docker context use github-action-context
+
+      - name: Create environment file
+        run: |
+          touch .env
+          echo "${{ secrets.ENV_VALUES }}" >> .env
+
+      - name: Build & Deploy the Docker Image (${{ inputs.service }})
+        run: |
+          docker compose -f docker-compose.staging.yml up --build ${{ inputs.service }} -d

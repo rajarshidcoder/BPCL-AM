@@ -1,0 +1,111 @@
+
+# Local Development Configuration
+# Usage: docker-compose up --build
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    ports:
+      - "5051:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_DEV: "true"
+    restart: always
+    environment:
+      # Database Configuration
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      
+      # Security
+      SECRET_KEY: ${SECRET_KEY}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
+
+      # Refresh token
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS}
+      
+      # Azure Storage
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING}
+      AZURE_CONTAINER_NAME: ${AZURE_CONTAINER_NAME}
+      
+      # Azure Service Bus
+      AZURE_SERVICE_BUS_CONNECTION_STRING: ${AZURE_SERVICE_BUS_CONNECTION_STRING}
+      AZURE_SERVICE_BUS_QUEUE_NAME: ${AZURE_SERVICE_BUS_QUEUE_NAME}
+      
+      # Client API URLs
+      CLIENT_LOGIN_URL: ${CLIENT_LOGIN_URL}
+      CLIENT_VERIFY_OTP_URL: ${CLIENT_VERIFY_OTP_URL}
+      CLIENT_LOGOUT_URL: ${CLIENT_LOGOUT_URL}
+      CLIENT_LOGOUT_ALL_URL: ${CLIENT_LOGOUT_ALL_URL}
+
+      # Haptik
+      HAPTIK_API_KEY: ${HAPTIK_API_KEY}
+      HAPTIK_BOT_ID: ${HAPTIK_BOT_ID}
+      HAPTIK_BASE_URL: ${HAPTIK_BASE_URL}
+      HAPTIK_SENDER_ID: ${HAPTIK_SENDER_ID}
+      HAPTIK_SENDER_EMAIL: ${HAPTIK_SENDER_EMAIL}
+      HAPTIK_ENABLED: ${HAPTIK_ENABLED}
+      
+    ports:
+      - "8000:8000"
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - .:/app  # Mount local code to container for hot reload
+    command: >
+      /bin/sh -c "alembic upgrade head &&
+      python -m debugpy --listen 0.0.0.0:5678  -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    depends_on:
+      db:
+        condition: service_healthy
+  redis:
+    image: redis:alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  db_data:
+  pgadmin_data:
+  redis_data:

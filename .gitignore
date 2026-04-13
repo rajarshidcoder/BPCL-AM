@@ -1,0 +1,17 @@
+
+__pycache__/
+*.pyc
+.env
+.env.*
+.testenv
+*.db
+venv/
+.idea
+.vscode/
+# azure-pipelines.yml
+# azure-pipelines-deploy.yml
+# docker-compose.yml
+# docker-compose.prod.yml
+# docker-compose.uat.yml
+# docker-compose.staging.yml
+# docker-entrypoint.sh

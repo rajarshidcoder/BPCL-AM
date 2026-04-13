@@ -1,0 +1,62 @@
+# Azure Pipeline for Building and Pushing Images to ACR
+# Builds asset management image and pushe to Azure Container Registry
+
+trigger: none # Manual trigger only
+
+pr: none
+
+parameters:
+  - name: environment
+    displayName: "Target Environment"
+    type: string
+    default: "dev"
+    values:
+      - dev
+      - qa
+      - prod
+
+  - name: imageTag
+    displayName: 'Image Tag'
+    type: string
+    default: 'latest'
+
+variables:
+  - group: asset-mgmt-${{ parameters.environment }}
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  - stage: BuildAndPush
+    displayName: 'Build and Push Images to ACR'
+    jobs:
+      - job: BuildAndPush
+        displayName: 'Build and Push Services'
+        steps:
+          - checkout: self
+            displayName: 'Checkout Repository'
+            clean: true
+
+          - task: DockerCompose@1
+            displayName: 'Build Services'
+            inputs:
+              containerregistrytype: 'Azure Container Registry'
+              azureSubscriptionEndpoint: $(ACR_SERVICE_CONNECTION)
+              azureContainerRegistry: $(AZURE_CONTAINER_REGISTRY)
+              dockerComposeFile: $(DOCKER_COMPOSE_FILE)
+              action: 'Build services'
+              qualifyImageNames: true
+              additionalImageTags: ${{ parameters.imageTag }}
+              includeLatestTag: true
+
+          - task: DockerCompose@1
+            displayName: 'Push Services'
+            inputs:
+              containerregistrytype: 'Azure Container Registry'
+              azureSubscriptionEndpoint: $(ACR_SERVICE_CONNECTION)
+              azureContainerRegistry: $(AZURE_CONTAINER_REGISTRY)
+              dockerComposeFile: $(DOCKER_COMPOSE_FILE)
+              action: 'Push services'
+              qualifyImageNames: true
+              additionalImageTags: ${{ parameters.imageTag }}
+              includeLatestTag: true
